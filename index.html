@@ -65,7 +65,7 @@
         .style-btn { width: 40px; height: 40px; border: 1px solid #e2e8f0; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: bold; background: white; transition: 0.2s; cursor: pointer; }
         .style-btn.active { background: #f97316; color: white; border-color: #ea580c; }
 
-        .main-logo { width: 120px; height: auto; }
+        .main-logo { width: 64px; height: 64px; flex: 0 0 64px; object-fit: contain; }
 
         .color-badge { background: #f1f5f9; border: 1px solid #e2e8f0; padding: 4px 10px; border-radius: 8px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
         .color-badge button { color: #ef4444; }
@@ -150,12 +150,12 @@
             <button onclick="closeMobileSidebar()" class="sidebar-close" aria-label="إغلاق القائمة"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
-        <div class="mb-8 text-center">
-            <div class="flex justify-center mb-4">
-                <img id="main-logo" src="https://i.postimg.cc/tgHQ2YfK/logo.png" alt="Logo" class="main-logo">
+        <div class="mb-8 flex items-center justify-center gap-3">
+            <img id="main-logo" src="https://i.postimg.cc/tgHQ2YfK/logo.png" alt="شعار الموقع" class="main-logo">
+            <div class="text-right">
+                <h1 class="text-xl font-800 text-gray-800 glow-hover">إدارة الكراتين</h1>
+                <p class="text-xs text-gray-400 mt-1">بيمبو لأحذية الأطفال</p>
             </div>
-            <h1 class="text-xl font-800 text-gray-800 glow-hover">إدارة الكراتين</h1>
-            <p class="text-xs text-gray-400 mt-1"> بيمبو لأحذية الأطفال</p>
         </div>
 
         <div class="space-y-3 mb-8" id="stats"></div>
@@ -355,6 +355,7 @@
         let presenceRef = null;
         let activePresenceRef = null;
         let presenceConnectedHandler = null;
+        const PREFERRED_PRINTER_STORAGE_KEY = 'shoeManagerPreferredPrinter';
         let kickRef = null;
         let kickHandler = null;
 
@@ -512,6 +513,26 @@
             } catch (error) {
                 console.error(error);
                 showToast('تعذر حفظ الإعدادات على Realtime Database', 'error');
+            }
+        }
+
+        function getPreferredPrinterName() {
+            try {
+                return localStorage.getItem(PREFERRED_PRINTER_STORAGE_KEY) || '';
+            } catch (error) {
+                console.warn('تعذر قراءة اسم الطابعة المحفوظ', error);
+                return '';
+            }
+        }
+
+        function savePreferredPrinterName(name) {
+            try {
+                const printerName = String(name || '').trim();
+                if (printerName) localStorage.setItem(PREFERRED_PRINTER_STORAGE_KEY, printerName);
+                else localStorage.removeItem(PREFERRED_PRINTER_STORAGE_KEY);
+            } catch (error) {
+                console.warn('تعذر حفظ اسم الطابعة على هذا الجهاز', error);
+                showToast('تعذر حفظ اسم الطابعة على هذا الجهاز', 'error');
             }
         }
 
@@ -885,7 +906,7 @@
             id.value = '';
             document.getElementById('managed-username').value = '';
             document.getElementById('managed-password').value = '';
-            document.getElementById('managed-password').placeholder = '3 أرقام فقط';
+            document.getElementById('managed-password').placeholder = '3 أرقام أو أكثر';
             document.getElementById('managed-active').checked = true;
             document.getElementById('user-form-title').textContent = 'إضافة مستخدم جديد';
         }
@@ -907,8 +928,8 @@
             const password = document.getElementById('managed-password').value;
             const active = document.getElementById('managed-active').checked;
             if (!isValidArabicUsername(username)) { showToast('اسم المستخدم يجب أن يكون باللغة العربية فقط من حرفين إلى 40 حرفًا', 'error'); return; }
-            if (!oldKey && !/^[0-9٠-٩]{3}$/.test(password)) { showToast('كلمة مرور المستخدم يجب أن تكون 3 أرقام فقط', 'error'); return; }
-            if (oldKey && password && !/^[0-9٠-٩]{3}$/.test(password)) { showToast('كلمة المرور الجديدة يجب أن تكون 3 أرقام فقط', 'error'); return; }
+            if (!oldKey && !/^[0-9٠-٩]{3,}$/.test(password)) { showToast('كلمة مرور المستخدم يجب أن تتكون من 3 أرقام أو أكثر', 'error'); return; }
+            if (oldKey && password && !/^[0-9٠-٩]{3,}$/.test(password)) { showToast('كلمة المرور الجديدة يجب أن تتكون من 3 أرقام أو أكثر', 'error'); return; }
             try {
                 const targetRef = db.ref(`appUsers/${username}`);
                 const targetSnapshot = await targetRef.once('value');
@@ -1022,6 +1043,11 @@
                         <button onclick="changeTab('s')" class="tab-btn" id="t-s"><i class="fa-solid fa-shield-halved"></i> الأمان</button>
                     </div>
                     <div id="s-p" class="setting-section active text-right">
+                        <div class="bg-purple-50 border border-purple-100 rounded-xl p-4 mb-4">
+                            <label for="preferred-printer" class="text-xs font-bold text-purple-800 block mb-2"><i class="fa-solid fa-print ml-1"></i>الطابعة المستخدمة على هذا الجهاز</label>
+                            <input id="preferred-printer" type="text" dir="auto" value="${escapeHTML(getPreferredPrinterName())}" class="w-full bg-white border border-purple-200 rounded-lg p-3 text-sm outline-none focus:border-purple-500" placeholder="اكتب اسم الطابعة، مثل HP أو Zebra">
+                            <p class="text-[10px] text-purple-700 leading-5 mt-2">يُحفظ الاسم على هذا الجهاز للتذكير. لأسباب أمان المتصفح، الموقع لا يستطيع عرض الطابعات أو اختيار واحدة منها بنفسه؛ استخدم الطابعة الافتراضية للنظام أو اختر الطابعة من نافذة الطباعة. الطباعة الصامتة تتطلب إعداد Chrome أو Edge بوضع الطباعة المُدار.</p>
+                        </div>
                         <div class="flex items-center justify-between gap-3 bg-blue-50 border border-blue-100 rounded-xl p-3 mb-4">
                             <div>
                                 <div class="text-xs font-bold text-blue-700">الخطوط الأونلاين وخطوط Windows</div>
@@ -1057,7 +1083,7 @@
                                 <div id="box-preview" style="--code-box-height:1.1cm; width:5cm; height:2.5cm; background:white; outline:1px solid #000; position:relative; overflow:hidden; display:flex; flex-direction:column; box-sizing:border-box;">
                                     <div style="flex:1 1 50%; min-height:0; display:flex; justify-content:flex-start; gap:0.2cm; align-items:center;">
                                         <div id="p-code" style="background:#000; color:#fff; width:3.37cm; height:var(--code-box-height); flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:4px;"><span style="display:inline-block; line-height:1; transform:scaleY(1.25); transform-origin:center;">1010</span></div>
-                                        <div id="p-qr" style="width:50px; height:50px; flex:0 0 50px; overflow:hidden;"></div>
+                                        <div id="p-qr" style="width:50px; height:50px; flex:0 0 50px; overflow:hidden; transform:translateY(0.15mm);"></div>
                                     </div>
                                     <div style="flex:1 1 50%; min-height:0; display:flex; justify-content:space-between; align-items:center; margin-top:0;">
                                         <div id="p-size" style="width:1.4cm; height:1.2cm; flex-shrink:0; transform:translateY(0.025cm); border:2px solid #000; display:flex; align-items:center; justify-content:center; border-radius:8px;"><span style="display:inline-block; line-height:1; transform:scaleY(1.3); transform-origin:center;">42</span></div>
@@ -1120,10 +1146,10 @@
                             <input type="hidden" id="managed-user-id">
                             <div class="grid grid-cols-3 gap-3">
                                 <div><label class="text-[11px] font-bold text-gray-500 block mb-1">اسم المستخدم بالعربي</label><input id="managed-username" type="text" dir="rtl" class="w-full p-2 border rounded-lg" placeholder="أحمد"></div>
-                                <div><label class="text-[11px] font-bold text-gray-500 block mb-1">كلمة المرور</label><input id="managed-password" type="password" inputmode="numeric" maxlength="3" class="w-full p-2 border rounded-lg" placeholder="3 أرقام فقط"></div>
+                                <div><label class="text-[11px] font-bold text-gray-500 block mb-1">كلمة المرور</label><input id="managed-password" type="password" inputmode="numeric" class="w-full p-2 border rounded-lg" placeholder="3 أرقام أو أكثر"></div>
                                 <label class="flex items-center gap-2 mt-5 text-xs font-bold text-gray-600"><input id="managed-active" type="checkbox" checked class="w-5 h-5 accent-green-600">الحساب يعمل</label>
                             </div>
-                            <p class="text-[10px] text-gray-400 mt-2">اسم المستخدم العربي هو نفسه الاسم الذي سيُستخدم في تسجيل الدخول وسيظهر داخل النظام.</p>
+                            <p class="text-[10px] text-gray-400 mt-2">اسم المستخدم العربي هو نفسه الاسم الذي سيُستخدم في تسجيل الدخول وسيظهر داخل النظام. كلمة المرور تقبل 3 أرقام أو أكثر.</p>
                             <div class="flex gap-2 mt-4">
                                 <button type="button" onclick="saveManagedUser()" class="bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg text-xs font-bold"><i class="fa-solid fa-floppy-disk ml-1"></i>حفظ المستخدم</button>
                                 <button type="button" onclick="resetManagedUserForm()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg text-xs font-bold">إلغاء التعديل</button>
@@ -1182,6 +1208,7 @@
                         config.rangeMaxs[key] = max;
                         config.rangeEnabled[key] = document.getElementById(`re-${i}`).checked;
                     }
+                    savePreferredPrinterName(document.getElementById('preferred-printer')?.value || '');
                     saveConfig(); applyAppLogo(); renderCategoryFilters(); applyFilters(); updateStats();
                 }
             });
@@ -1285,24 +1312,71 @@
         async function deleteAll() { const { value: pass } = await Swal.fire({ title: 'تأكيد الحذف الكلي', input: 'password', inputPlaceholder: 'كلمة السر', inputValidator: (v) => { if(v !== config.deletePassword) return 'كلمة السر خطأ!'; } }); if(pass) { data=[]; saveDataToCloud(); applyFilters(); updateStats(); } }
 
         function executePrint(items) {
-            const win = window.open('', '_blank');
-            const content = items.map(item => `<div class="label"><div class="r1"><div class="cb"><span>${item.code}</span></div><div class="qr">${createQRSVG(item.code, 50)}</div></div><div class="r2"><div class="sb"><span>${item.size}</span></div><div class="ct">${item.color}</div></div></div>`).join('');
-            win.document.write(`<html dir="rtl"><head><style>${getOnlineFontFaceCSS()} @page { size: 5cm 2.5cm; margin: 0; } html, body { width: 5cm; margin: 0; padding: 0; } * { box-sizing: border-box; } .label { --code-box-height: 1.1cm; width: 5cm; height: 2.5cm; padding: ${config.margins.top}cm ${config.margins.right}cm ${config.margins.bottom}cm ${config.margins.left}cm; overflow: hidden; page-break-inside: avoid; break-inside: avoid; display: flex; flex-direction: column; } .label:not(:last-child) { page-break-after: always; break-after: page; } .r1 { flex: 1 1 50%; min-height: 0; display: flex; justify-content: flex-start; gap: 0.2cm; align-items: center; } .r2 { flex: 1 1 50%; min-height: 0; display: flex; justify-content: space-between; align-items: center; margin-top: 0; } .cb { width: 4.00cm; height: var(--code-box-height); border-radius: 4px; background: #000; color: #fff; display: flex; align-items: center; justify-content: center; font-family: "${config.codeF.font}", Arial, sans-serif; font-size: ${config.codeF.size}px; font-weight: ${config.codeF.bold?800:400}; text-decoration: ${config.codeF.underline?'underline':'none'}; } .cb span {
-    display: inline-block;
-    line-height: 1;
-    transform: scaleY(1.25);
-    transform-origin: center;
-} .sb { width: 1.4cm; height: 1.2cm; transform: translateY(calc(((var(--code-box-height) - 0.9cm) / 2) - 0.075cm)); border: 2px solid #000; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: "${config.sizeF.font}", Arial, sans-serif; font-size: ${config.sizeF.size}px; font-weight: ${config.sizeF.bold?800:400}; text-decoration: ${config.sizeF.underline?'underline':'none'}; } .sb span {
-    display: inline-block;
-    line-height: 1;
-    transform: scaleY(1.3);
-    transform-origin: center;
-} .ct { flex: 1; text-align: center; font-family: "${config.colorF.font}", Arial, sans-serif; font-size: ${config.colorF.size}px; font-weight: ${config.colorF.bold?800:400}; text-decoration: ${config.colorF.underline?'underline':'none'}; } .qr { width: 50px; height: 50px; flex: 0 0 50px; } .qr svg { width: 50px; height: 50px; display: block; shape-rendering: crispEdges; } </style></head><body>${content}<script>window.onload = () => { const doPrint = () => { window.print(); window.close(); }; if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setTimeout(doPrint, 300)); else setTimeout(doPrint, 700); };<\/script></body></html>`);
-            win.document.close();
+            if (!Array.isArray(items) || items.length === 0) return;
+
+            const frame = document.createElement('iframe');
+            frame.title = 'محتوى الطباعة';
+            frame.setAttribute('aria-hidden', 'true');
+            frame.tabIndex = -1;
+            frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:5cm;height:2.5cm;border:0;pointer-events:none;';
+
+            const content = items.map(item => {
+                const code = String(item.code ?? '');
+                return `<div class="label"><div class="r1"><div class="cb"><span>${escapeHTML(code)}</span></div><div class="qr">${createQRSVG(code, 50)}</div></div><div class="r2"><div class="sb"><span>${escapeHTML(item.size)}</span></div><div class="ct">${escapeHTML(item.color)}</div></div></div>`;
+            }).join('');
+            const printHtml = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>${getOnlineFontFaceCSS()} @page { size: 5cm 2.5cm; margin: 0; } html, body { width: 5cm; margin: 0; padding: 0; } * { box-sizing: border-box; } .label { --code-box-height: 1.1cm; width: 5cm; height: 2.5cm; padding: ${config.margins.top}cm ${config.margins.right}cm ${config.margins.bottom}cm ${config.margins.left}cm; overflow: hidden; page-break-inside: avoid; break-inside: avoid; display: flex; flex-direction: column; } .label:not(:last-child) { page-break-after: always; break-after: page; } .r1 { flex: 1 1 50%; min-height: 0; display: flex; justify-content: flex-start; gap: 0.2cm; align-items: center; } .r2 { flex: 1 1 50%; min-height: 0; display: flex; justify-content: space-between; align-items: center; margin-top: 0; } .cb { width: 4.00cm; height: var(--code-box-height); border-radius: 4px; background: #000; color: #fff; display: flex; align-items: center; justify-content: center; font-family: "${config.codeF.font}", Arial, sans-serif; font-size: ${config.codeF.size}px; font-weight: ${config.codeF.bold ? 800 : 400}; text-decoration: ${config.codeF.underline ? 'underline' : 'none'}; } .cb span { display: inline-block; line-height: 1; transform: scaleY(1.25); transform-origin: center; } .sb { width: 1.4cm; height: 1.2cm; transform: translateY(calc(((var(--code-box-height) - 0.9cm) / 2) - 0.075cm)); border: 2px solid #000; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: "${config.sizeF.font}", Arial, sans-serif; font-size: ${config.sizeF.size}px; font-weight: ${config.sizeF.bold ? 800 : 400}; text-decoration: ${config.sizeF.underline ? 'underline' : 'none'}; } .sb span { display: inline-block; line-height: 1; transform: scaleY(1.3); transform-origin: center; } .ct { flex: 1; text-align: center; font-family: "${config.colorF.font}", Arial, sans-serif; font-size: ${config.colorF.size}px; font-weight: ${config.colorF.bold ? 800 : 400}; text-decoration: ${config.colorF.underline ? 'underline' : 'none'}; } .qr { width: 50px; height: 50px; flex: 0 0 50px; transform: translateY(0.15mm); } .qr svg { width: 50px; height: 50px; display: block; shape-rendering: crispEdges; } </style></head><body>${content}</body></html>`;
+
+            frame.onload = async () => {
+                const printWindow = frame.contentWindow;
+                const printDocument = frame.contentDocument;
+                if (!printWindow || !printDocument) {
+                    frame.remove();
+                    showToast('تعذر تجهيز الليبل للطباعة', 'error');
+                    return;
+                }
+
+                try {
+                    if (printDocument.fonts?.ready) await printDocument.fonts.ready;
+                } catch (error) {
+                    console.warn('تعذر تحميل خط الطباعة قبل الطباعة', error);
+                }
+
+                setTimeout(() => {
+                    let cleanupScheduled = false;
+                    const cleanup = () => {
+                        if (cleanupScheduled) return;
+                        cleanupScheduled = true;
+                        setTimeout(() => frame.remove(), 100);
+                    };
+                    printWindow.addEventListener('afterprint', cleanup, { once: true });
+                    try {
+                        printWindow.focus();
+                        printWindow.print();
+                        setTimeout(cleanup, 300000);
+                    } catch (error) {
+                        console.error(error);
+                        cleanup();
+                        showToast('تعذر فتح الطباعة؛ تحقق من إعدادات المتصفح والطابعة', 'error');
+                    }
+                }, 150);
+            };
+            frame.srcdoc = printHtml;
+            document.body.appendChild(frame);
         }
 
-        function printSelectedLabels() { const sel = Array.from(document.querySelectorAll('.row-cb:checked')).map(cb => data[cb.dataset.index]); if(sel.length) executePrint(sel); else showToast('يرجى تحديد أصناف أولاً', 'error'); }
-        function printLabels() { if(data.length) executePrint(data); }
+        function printSelectedLabels() {
+            const selectedItems = Array.from(document.querySelectorAll('.row-cb:checked'))
+                .map(checkbox => data[Number(checkbox.dataset.index)])
+                .filter(Boolean);
+            if (selectedItems.length) executePrint(selectedItems);
+            else showToast('يرجى تحديد أصناف أولاً', 'error');
+        }
+
+        function printLabels() {
+            if (data.length) executePrint(data);
+            else showToast('لا توجد بيانات للطباعة', 'error');
+        }
+
         function toggleSelectAll(m) { document.querySelectorAll('.row-cb').forEach(c => c.checked = m.checked); }
         function exportExcel() { const ws = XLSX.utils.json_to_sheet(data.map(({ code, color, size }) => ({ code, color, size }))); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Shoes"); XLSX.writeFile(wb, "shoe_boxes.xlsx"); }
         
