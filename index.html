@@ -1046,7 +1046,7 @@
                         <div class="bg-purple-50 border border-purple-100 rounded-xl p-4 mb-4">
                             <label for="preferred-printer" class="text-xs font-bold text-purple-800 block mb-2"><i class="fa-solid fa-print ml-1"></i>الطابعة المستخدمة على هذا الجهاز</label>
                             <input id="preferred-printer" type="text" dir="auto" value="${escapeHTML(getPreferredPrinterName())}" class="w-full bg-white border border-purple-200 rounded-lg p-3 text-sm outline-none focus:border-purple-500" placeholder="اكتب اسم الطابعة، مثل HP أو Zebra">
-                            <p class="text-[10px] text-purple-700 leading-5 mt-2">يُحفظ الاسم على هذا الجهاز للتذكير. لأسباب أمان المتصفح، الموقع لا يستطيع عرض الطابعات أو اختيار واحدة منها بنفسه؛ استخدم الطابعة الافتراضية للنظام أو اختر الطابعة من نافذة الطباعة. الطباعة الصامتة تتطلب إعداد Chrome أو Edge بوضع الطباعة المُدار.</p>
+                            <p class="text-[10px] text-purple-700 leading-5 mt-2">يُحفظ الاسم على هذا الجهاز للتذكير فقط. الموقع لا يستطيع التحكم في نافذة الطباعة. لإخفاء هذه الشاشة، اجعل الطابعة المطلوبة (مثل TSC E210) الافتراضية في Windows وشغّل Chrome أو Edge مع الخيار --kiosk-printing. من دون هذا الإعداد سيعرض المتصفح نافذة الطباعة.</p>
                         </div>
                         <div class="flex items-center justify-between gap-3 bg-blue-50 border border-blue-100 rounded-xl p-3 mb-4">
                             <div>
